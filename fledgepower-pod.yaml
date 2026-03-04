@@ -1,0 +1,181 @@
+# Kubernetes YAML for Podman Play Kube
+# Usage: podman play kube fledgepower-pod.yaml
+#
+# This file can be used with both Podman and OpenShift Local
+# providing a unified deployment approach
+
+apiVersion: v1
+kind: Pod
+metadata:
+  name: fledgepower-playground
+  labels:
+    app: fledgepower
+spec:
+  containers:
+  # IED Simulator
+  - name: ied-simulator
+    image: localhost/ied-simulator:latest
+    ports:
+    - containerPort: 102
+      protocol: TCP
+    env:
+    - name: IED_NAME
+      value: "SUBSTATION_01"
+    - name: UPDATE_INTERVAL
+      value: "1"
+
+  # Mosquitto MQTT Broker
+  - name: mosquitto
+    image: docker.io/eclipse-mosquitto:2
+    ports:
+    - containerPort: 1883
+      protocol: TCP
+    volumeMounts:
+    - name: mosquitto-config
+      mountPath: /mosquitto/config
+    - name: mosquitto-data
+      mountPath: /mosquitto/data
+
+  # InfluxDB
+  - name: influxdb
+    image: docker.io/influxdb:2.7
+    ports:
+    - containerPort: 8086
+      protocol: TCP
+    env:
+    - name: DOCKER_INFLUXDB_INIT_MODE
+      value: "setup"
+    - name: DOCKER_INFLUXDB_INIT_USERNAME
+      value: "admin"
+    - name: DOCKER_INFLUXDB_INIT_PASSWORD
+      value: "admin123"
+    - name: DOCKER_INFLUXDB_INIT_ORG
+      value: "fledgepower"
+    - name: DOCKER_INFLUXDB_INIT_BUCKET
+      value: "substation_data"
+    - name: DOCKER_INFLUXDB_INIT_ADMIN_TOKEN
+      value: "my-super-secret-token"
+    volumeMounts:
+    - name: influxdb-data
+      mountPath: /var/lib/influxdb2
+
+  # Telegraf
+  - name: telegraf
+    image: docker.io/telegraf:1.28
+    env:
+    - name: INFLUXDB_TOKEN
+      value: "my-super-secret-token"
+    volumeMounts:
+    - name: telegraf-config
+      mountPath: /etc/telegraf/telegraf.conf
+      subPath: telegraf.conf
+
+  # FledgePOWER Gateway
+  - name: fledgepower-gateway
+    image: localhost/fledgepower-gateway:latest
+    ports:
+    - containerPort: 8081
+      protocol: TCP
+    env:
+    - name: FLEDGE_SERVICE_PORT
+      value: "8081"
+    volumeMounts:
+    - name: fledge-data
+      mountPath: /usr/local/fledge/data
+
+  # Grafana
+  - name: grafana
+    image: docker.io/grafana/grafana:10.2.0
+    ports:
+    - containerPort: 3000
+      protocol: TCP
+    env:
+    - name: GF_SECURITY_ADMIN_USER
+      value: "admin"
+    - name: GF_SECURITY_ADMIN_PASSWORD
+      value: "admin"
+    volumeMounts:
+    - name: grafana-provisioning
+      mountPath: /etc/grafana/provisioning
+    - name: grafana-dashboards
+      mountPath: /var/lib/grafana/dashboards
+    - name: grafana-data
+      mountPath: /var/lib/grafana
+
+  volumes:
+  - name: mosquitto-config
+    hostPath:
+      path: ./central-datacenter/mosquitto/config
+      type: Directory
+  - name: mosquitto-data
+    persistentVolumeClaim:
+      claimName: mosquitto-data
+  - name: influxdb-data
+    persistentVolumeClaim:
+      claimName: influxdb-data
+  - name: telegraf-config
+    hostPath:
+      path: ./central-datacenter/telegraf/config
+      type: Directory
+  - name: fledge-data
+    persistentVolumeClaim:
+      claimName: fledge-data
+  - name: grafana-provisioning
+    hostPath:
+      path: ./central-datacenter/grafana/provisioning
+      type: Directory
+  - name: grafana-dashboards
+    hostPath:
+      path: ./central-datacenter/grafana/dashboards
+      type: Directory
+  - name: grafana-data
+    persistentVolumeClaim:
+      claimName: grafana-data
+
+---
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: mosquitto-data
+spec:
+  accessModes:
+  - ReadWriteOnce
+  resources:
+    requests:
+      storage: 1Gi
+
+---
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: influxdb-data
+spec:
+  accessModes:
+  - ReadWriteOnce
+  resources:
+    requests:
+      storage: 10Gi
+
+---
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: fledge-data
+spec:
+  accessModes:
+  - ReadWriteOnce
+  resources:
+    requests:
+      storage: 5Gi
+
+---
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: grafana-data
+spec:
+  accessModes:
+  - ReadWriteOnce
+  resources:
+    requests:
+      storage: 2Gi

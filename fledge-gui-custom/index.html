@@ -1,0 +1,356 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Fledge IoT - Dashboard</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
+            background: linear-gradient(135deg, #1e3a8a 0%, #3b82f6 100%);
+            color: #333;
+            padding: 20px;
+            min-height: 100vh;
+        }
+
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+        }
+
+        header {
+            background: white;
+            padding: 25px 30px;
+            border-radius: 12px;
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+            margin-bottom: 25px;
+        }
+
+        h1 {
+            color: #1e3a8a;
+            font-size: 32px;
+            margin-bottom: 8px;
+        }
+
+        .subtitle {
+            color: #666;
+            font-size: 16px;
+        }
+
+        .dashboard {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(350px, 1fr));
+            gap: 25px;
+            margin-bottom: 25px;
+        }
+
+        .card {
+            background: white;
+            padding: 25px;
+            border-radius: 12px;
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+        }
+
+        .card h2 {
+            font-size: 20px;
+            color: #1e3a8a;
+            margin-bottom: 20px;
+            border-bottom: 3px solid #3b82f6;
+            padding-bottom: 12px;
+        }
+
+        .status-indicator {
+            display: inline-block;
+            width: 14px;
+            height: 14px;
+            border-radius: 50%;
+            margin-right: 10px;
+        }
+
+        .status-green {
+            background: #10b981;
+            box-shadow: 0 0 10px rgba(16, 185, 129, 0.6);
+        }
+
+        .status-yellow {
+            background: #f59e0b;
+        }
+
+        .status-red {
+            background: #ef4444;
+        }
+
+        .info-row {
+            display: flex;
+            justify-content: space-between;
+            padding: 12px 0;
+            border-bottom: 1px solid #f0f0f0;
+        }
+
+        .info-row:last-child {
+            border-bottom: none;
+        }
+
+        .info-label {
+            font-weight: 600;
+            color: #555;
+            font-size: 15px;
+        }
+
+        .info-value {
+            color: #333;
+            font-size: 15px;
+        }
+
+        .metrics-grid {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 15px;
+            margin-top: 15px;
+        }
+
+        .metric-box {
+            background: #f8fafc;
+            padding: 20px;
+            border-radius: 10px;
+            text-align: center;
+            border: 2px solid #e2e8f0;
+        }
+
+        .metric-label {
+            font-size: 13px;
+            color: #64748b;
+            text-transform: uppercase;
+            margin-bottom: 8px;
+            font-weight: 600;
+        }
+
+        .metric-value {
+            font-size: 28px;
+            font-weight: bold;
+            color: #1e3a8a;
+        }
+
+        .metric-unit {
+            font-size: 16px;
+            color: #94a3b8;
+            margin-left: 5px;
+        }
+
+        .api-links {
+            background: #f8fafc;
+            padding: 20px;
+            border-radius: 10px;
+            margin-top: 20px;
+        }
+
+        .api-links h3 {
+            color: #1e3a8a;
+            margin-bottom: 15px;
+            font-size: 18px;
+        }
+
+        .api-link {
+            display: block;
+            padding: 12px 15px;
+            background: white;
+            border-radius: 8px;
+            color: #3b82f6;
+            text-decoration: none;
+            margin-bottom: 10px;
+            transition: all 0.3s;
+            border: 1px solid #e2e8f0;
+            font-family: monospace;
+            font-size: 14px;
+        }
+
+        .api-link:hover {
+            background: #3b82f6;
+            color: white;
+            transform: translateX(5px);
+        }
+
+        #last-update {
+            text-align: center;
+            color: white;
+            font-size: 14px;
+            margin-top: 20px;
+            text-shadow: 0 1px 2px rgba(0,0,0,0.2);
+        }
+
+        .loading {
+            text-align: center;
+            padding: 40px;
+            color: #666;
+        }
+
+        @keyframes pulse {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.5; }
+        }
+
+        .pulse {
+            animation: pulse 2s ease-in-out infinite;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>Fledge IoT Framework</h1>
+            <p class="subtitle">Industrial IoT Edge Gateway Platform - v<span id="version">Loading...</span></p>
+        </header>
+
+        <div class="dashboard">
+            <!-- System Status Card -->
+            <div class="card">
+                <h2>System Status</h2>
+                <div class="info-row">
+                    <span class="info-label">Health</span>
+                    <span class="info-value">
+                        <span id="health-indicator" class="status-indicator status-yellow"></span>
+                        <span id="health">Checking...</span>
+                    </span>
+                </div>
+                <div class="info-row">
+                    <span class="info-label">Service Name</span>
+                    <span class="info-value" id="service-name">--</span>
+                </div>
+                <div class="info-row">
+                    <span class="info-label">Hostname</span>
+                    <span class="info-value" id="hostname">--</span>
+                </div>
+                <div class="info-row">
+                    <span class="info-label">IP Address</span>
+                    <span class="info-value" id="ip-address">--</span>
+                </div>
+                <div class="info-row">
+                    <span class="info-label">Uptime</span>
+                    <span class="info-value" id="uptime">--</span>
+                </div>
+            </div>
+
+            <!-- Data Metrics Card -->
+            <div class="card">
+                <h2>Data Metrics</h2>
+                <div class="metrics-grid">
+                    <div class="metric-box">
+                        <div class="metric-label">Data Read</div>
+                        <div class="metric-value" id="data-read">0</div>
+                    </div>
+                    <div class="metric-box">
+                        <div class="metric-label">Data Sent</div>
+                        <div class="metric-value" id="data-sent">0</div>
+                    </div>
+                    <div class="metric-box">
+                        <div class="metric-label">Data Purged</div>
+                        <div class="metric-value" id="data-purged">0</div>
+                    </div>
+                    <div class="metric-box">
+                        <div class="metric-label">Alerts</div>
+                        <div class="metric-value" id="alerts">0</div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Configuration Card -->
+            <div class="card">
+                <h2>Configuration</h2>
+                <div class="info-row">
+                    <span class="info-label">Safe Mode</span>
+                    <span class="info-value" id="safe-mode">--</span>
+                </div>
+                <div class="info-row">
+                    <span class="info-label">Authentication</span>
+                    <span class="info-value" id="auth">--</span>
+                </div>
+            </div>
+        </div>
+
+        <!-- API Links Card -->
+        <div class="card">
+            <h2>Fledge REST API Endpoints</h2>
+            <div class="api-links">
+                <h3>Common Endpoints:</h3>
+                <a href="/fledge/ping" class="api-link" target="_blank">GET /fledge/ping - System health check</a>
+                <a href="/fledge/statistics" class="api-link" target="_blank">GET /fledge/statistics - System statistics</a>
+                <a href="/fledge/asset" class="api-link" target="_blank">GET /fledge/asset - List all assets</a>
+                <a href="/fledge/service" class="api-link" target="_blank">GET /fledge/service - List all services</a>
+                <a href="/fledge/category" class="api-link" target="_blank">GET /fledge/category - Configuration categories</a>
+            </div>
+        </div>
+
+        <div id="last-update">Last updated: Never</div>
+    </div>
+
+    <script>
+        function formatUptime(seconds) {
+            const days = Math.floor(seconds / 86400);
+            const hours = Math.floor((seconds % 86400) / 3600);
+            const minutes = Math.floor((seconds % 3600) / 60);
+            const secs = seconds % 60;
+
+            if (days > 0) {
+                return `${days}d ${hours}h ${minutes}m ${secs}s`;
+            } else if (hours > 0) {
+                return `${hours}h ${minutes}m ${secs}s`;
+            } else if (minutes > 0) {
+                return `${minutes}m ${secs}s`;
+            } else {
+                return `${secs}s`;
+            }
+        }
+
+        function updateStatus() {
+            fetch('/fledge/ping')
+                .then(response => response.json())
+                .then(data => {
+                    // System info
+                    document.getElementById('version').textContent = data.version || 'Unknown';
+                    document.getElementById('service-name').textContent = data.serviceName || 'Unknown';
+                    document.getElementById('hostname').textContent = data.hostName || 'Unknown';
+                    document.getElementById('ip-address').textContent = (data.ipAddresses || []).join(', ') || 'Unknown';
+                    document.getElementById('uptime').textContent = formatUptime(data.uptime || 0);
+
+                    // Health status
+                    const health = data.health || 'unknown';
+                    document.getElementById('health').textContent = health.toUpperCase();
+                    const indicator = document.getElementById('health-indicator');
+                    indicator.className = 'status-indicator ' +
+                        (health === 'green' ? 'status-green' :
+                         health === 'yellow' ? 'status-yellow' : 'status-red');
+
+                    // Metrics
+                    document.getElementById('data-read').textContent = (data.dataRead || 0).toLocaleString();
+                    document.getElementById('data-sent').textContent = (data.dataSent || 0).toLocaleString();
+                    document.getElementById('data-purged').textContent = (data.dataPurged || 0).toLocaleString();
+                    document.getElementById('alerts').textContent = data.alerts || 0;
+
+                    // Configuration
+                    document.getElementById('safe-mode').textContent = data.safeMode ? 'Enabled' : 'Disabled';
+                    document.getElementById('auth').textContent = data.authenticationOptional ? 'Optional' : 'Required';
+
+                    // Last update
+                    const now = new Date();
+                    document.getElementById('last-update').textContent =
+                        'Last updated: ' + now.toLocaleTimeString();
+                })
+                .catch(error => {
+                    console.error('Error fetching Fledge status:', error);
+                    document.getElementById('health').textContent = 'ERROR';
+                    document.getElementById('health-indicator').className = 'status-indicator status-red';
+                });
+        }
+
+        // Update every 3 seconds
+        updateStatus();
+        setInterval(updateStatus, 3000);
+    </script>
+</body>
+</html>

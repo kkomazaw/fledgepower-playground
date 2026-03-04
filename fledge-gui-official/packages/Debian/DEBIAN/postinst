@@ -1,0 +1,49 @@
+#!/bin/sh
+
+##--------------------------------------------------------------------
+## Copyright (c) 2019 Dianomic Systems Inc.
+##
+## Licensed under the Apache License, Version 2.0 (the "License");
+## you may not use this file except in compliance with the License.
+## You may obtain a copy of the License at
+##
+##     http://www.apache.org/licenses/LICENSE-2.0
+##
+## Unless required by applicable law or agreed to in writing, software
+## distributed under the License is distributed on an "AS IS" BASIS,
+## WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+## See the License for the specific language governing permissions and
+## limitations under the License.
+##--------------------------------------------------------------------
+
+##--------------------------------------------------------------------
+##
+## @postinst DEBIAN/postinst
+## This script is used to execute post installation tasks.
+##
+## Author: Ashish Jabble
+##
+##--------------------------------------------------------------------
+
+set -e
+
+is_running_in_container() {
+    grep -qaE '/docker|/lxc|/kubepods|containerd' /proc/1/cgroup 2>/dev/null && return 0
+    grep -qa 'container=' /proc/1/environ 2>/dev/null && return 0
+    [ -f /.dockerenv ] && return 0
+    [ -f /run/.containerenv ] && return 0
+    return 1
+}
+
+start_nginx () {
+  service nginx start
+  systemctl is-active nginx
+}
+
+cp --remove-destination /var/www/html/fledge.html /var/www/html/index.html
+
+if is_running_in_container; then
+    echo "[postinst] Running inside container, skipping service nginx start."
+else
+    start_nginx
+fi

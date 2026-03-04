@@ -1,0 +1,26 @@
+.field-label {
+    flex-grow: 2 !important;
+}
+
+.disabled {
+    color: grey;
+}
+
+.is-fullwidth {
+    width: 100%;
+}
+
+.btn-txt {
+    padding-right: 0;
+}
+
+.browse-crt-modal {
+    padding-top: 40px;
+    padding-bottom: 48px;
+}
+
+.certificate-input-container {
+    min-height: 120px;
+    display: flex;
+    align-items: flex-start;
+}

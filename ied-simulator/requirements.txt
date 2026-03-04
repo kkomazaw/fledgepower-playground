@@ -1,0 +1,29 @@
+# IED Simulator Requirements
+# Python 3.11+
+
+# IEC 61850 Library
+# Note: libiec61850 requires compilation, using a simpler approach for demo
+# For production, use: https://github.com/mz-automation/libiec61850
+
+# Alternative: Use socket-based custom IEC 61850 MMS server
+# For this demo, we'll implement a simplified MMS-like server
+
+# Configuration
+PyYAML>=6.0.1
+
+# Networking
+# For a full IEC 61850 implementation, consider:
+# - libiec61850 (requires C compilation)
+# - pyiec61850 (if available)
+
+# For this implementation, we'll use standard library socket
+# and implement a simplified IEC 61850 MMS protocol
+
+# Logging
+colorlog>=6.7.0
+
+# Data generation
+numpy>=1.24.0
+
+# Time handling
+python-dateutil>=2.8.2

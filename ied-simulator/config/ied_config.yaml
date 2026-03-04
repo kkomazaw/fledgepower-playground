@@ -1,0 +1,108 @@
+# IED Simulator Configuration
+# IEC 61850 Data Model Definition
+
+ied:
+  name: "SUBSTATION_01"
+  description: "Digital Substation IED Simulator"
+
+  # MMS Server Settings
+  server:
+    host: "0.0.0.0"
+    port: 10102  # Changed from 102 to avoid privilege requirements
+
+  # Data Update Settings
+  update:
+    interval: 1.0  # seconds
+
+  # Logical Devices
+  logical_devices:
+    - name: "LD0"
+      description: "Main Logical Device"
+
+      # Logical Nodes
+      logical_nodes:
+        # LLN0 - Logical Node Zero (required by IEC 61850)
+        - name: "LLN0"
+          class: "LLN0"
+          description: "Logical Node Zero"
+          data_objects:
+            - name: "Beh"
+              type: "behavior"
+              fc: "ST"  # Functional Constraint: Status
+              initial_value: 1  # 1 = on
+
+        # MMXU1 - Measurement Unit
+        - name: "MMXU1"
+          class: "MMXU"
+          description: "Measurement Unit"
+          data_objects:
+            # Voltage (Phase Voltage)
+            - name: "PhV"
+              type: "voltage"
+              fc: "MX"  # Functional Constraint: Measured
+              phases: ["A", "B", "C"]
+              unit: "V"
+              nominal: 6600.0
+              variance: 300.0  # ± variance
+              noise: 50.0
+
+            # Current
+            - name: "A"
+              type: "current"
+              fc: "MX"
+              phases: ["A", "B", "C"]
+              unit: "A"
+              base: 100.0
+              load_variation: true
+              min: 50.0
+              max: 150.0
+              noise: 10.0
+
+            # Total Active Power
+            - name: "TotW"
+              type: "power"
+              fc: "MX"
+              unit: "W"
+              power_factor: 0.95
+              # Calculated from voltage and current
+
+        # XCBR1 - Circuit Breaker
+        - name: "XCBR1"
+          class: "XCBR"
+          description: "Circuit Breaker"
+          data_objects:
+            - name: "Pos"
+              type: "position"
+              fc: "ST"
+              initial_value: 1  # 0=open, 1=closed
+
+            - name: "OpCnt"
+              type: "counter"
+              fc: "ST"
+              initial_value: 42
+
+        # MMTR1 - Metering
+        - name: "MMTR1"
+          class: "MMTR"
+          description: "Metering"
+          data_objects:
+            - name: "TotWh"
+              type: "energy"
+              fc: "ST"
+              unit: "Wh"
+              initial_value: 1000000.0
+              increment_rate: 1.0  # per update
+
+# Simulation Parameters
+simulation:
+  # Time-based load variation (simulates daily load curve)
+  load_curve:
+    enabled: true
+    peak_hours: [8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18]
+    peak_factor: 1.3
+    off_peak_factor: 0.7
+
+  # Random events
+  events:
+    enabled: false
+    # Future: voltage dip, overcurrent, etc.

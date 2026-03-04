@@ -1,0 +1,23 @@
+# Grafana Datasource Provisioning
+# InfluxDB v2 Configuration
+
+apiVersion: 1
+
+datasources:
+  - name: InfluxDB
+    type: influxdb
+    access: proxy
+    url: http://influxdb:8086
+
+    # InfluxDB v2 requires Flux query language
+    jsonData:
+      version: Flux
+      organization: fledgepower
+      defaultBucket: substation_data
+      tlsSkipVerify: true
+
+    secureJsonData:
+      token: my-super-secret-token
+
+    isDefault: true
+    editable: true

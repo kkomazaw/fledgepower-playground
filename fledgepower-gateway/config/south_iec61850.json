@@ -1,0 +1,24 @@
+{
+  "name": "IED_Substation",
+  "type": "south",
+  "plugin": "iec61850",
+  "enabled": true,
+  "config": {
+    "assetName": {
+      "value": "IED_SUBSTATION",
+      "description": "Asset name prefix for IED data"
+    },
+    "address": {
+      "value": "ied-simulator",
+      "description": "IED Simulator hostname or IP address"
+    },
+    "port": {
+      "value": "102",
+      "description": "IED Simulator TCP port"
+    },
+    "pollInterval": {
+      "value": "1000",
+      "description": "Polling interval in milliseconds"
+    }
+  }
+}

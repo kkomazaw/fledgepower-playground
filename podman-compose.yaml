@@ -1,0 +1,136 @@
+version: '3.8'
+
+services:
+  ied-simulator:
+    build: ./ied-simulator
+    container_name: ied-simulator
+    ports:
+      - "10102:10102"
+    networks:
+      - fledgepower-net
+    environment:
+      - IED_NAME=SUBSTATION_01
+      - SERVER_PORT=10102
+      - UPDATE_INTERVAL=1
+    healthcheck:
+      test: ["CMD", "python", "-c", "import socket; s=socket.socket(); s.connect(('localhost',10102)); s.close()"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+
+  fledgepower-gateway:
+    build: ./fledgepower-gateway
+    container_name: fledgepower-gateway
+    ports:
+      - "8082:8081"  # Custom Gateway Web UI
+    depends_on:
+      - ied-simulator
+      - mosquitto
+    networks:
+      - fledgepower-net
+    environment:
+      - IED_ADDRESS=ied-simulator
+      - IED_PORT=10102
+      - MQTT_BROKER=mosquitto
+      - MQTT_PORT=1883
+
+  fledge:
+    image: docker.io/robraesemann/fledge:latest
+    container_name: fledge
+    ports:
+      - "8081:8081"  # Fledge REST API
+      - "1995:1995"  # Fledge South Service
+      - "6683:6683"  # Additional ports
+      - "6684:6684"
+    depends_on:
+      - mosquitto
+    networks:
+      - fledgepower-net
+    volumes:
+      - fledge-data:/usr/local/fledge/data
+    environment:
+      - FLEDGE_SERVICE_PORT=8081
+
+  fledge-gui:
+    build: ./fledge-gui-custom
+    container_name: fledge-gui
+    ports:
+      - "8080:80"  # Fledge GUI
+    depends_on:
+      - fledge
+    networks:
+      - fledgepower-net
+
+  mosquitto:
+    image: docker.io/eclipse-mosquitto:2
+    container_name: mosquitto
+    ports:
+      - "1883:1883"
+    volumes:
+      - ./central-datacenter/mosquitto/config:/mosquitto/config:Z
+      - mosquitto-data:/mosquitto/data:Z
+    networks:
+      - fledgepower-net
+    user: "1883:1883"
+
+  influxdb:
+    image: docker.io/influxdb:2.7
+    container_name: influxdb
+    ports:
+      - "8086:8086"
+    environment:
+      - DOCKER_INFLUXDB_INIT_MODE=setup
+      - DOCKER_INFLUXDB_INIT_USERNAME=admin
+      - DOCKER_INFLUXDB_INIT_PASSWORD=admin123
+      - DOCKER_INFLUXDB_INIT_ORG=fledgepower
+      - DOCKER_INFLUXDB_INIT_BUCKET=substation_data
+      - DOCKER_INFLUXDB_INIT_ADMIN_TOKEN=my-super-secret-token
+    volumes:
+      - influxdb-data:/var/lib/influxdb2:Z
+    networks:
+      - fledgepower-net
+
+  telegraf:
+    image: docker.io/telegraf:1.28
+    container_name: telegraf
+    user: "0:0"
+    entrypoint: ["/usr/bin/telegraf"]
+    command: ["--config", "/etc/telegraf/telegraf.conf"]
+    depends_on:
+      - mosquitto
+      - influxdb
+    volumes:
+      - ./central-datacenter/telegraf/config/telegraf.conf:/etc/telegraf/telegraf.conf:ro,Z
+    networks:
+      - fledgepower-net
+    environment:
+      - INFLUXDB_TOKEN=my-super-secret-token
+
+  grafana:
+    image: docker.io/grafana/grafana:10.2.0
+    container_name: grafana
+    ports:
+      - "3000:3000"
+    depends_on:
+      - influxdb
+    volumes:
+      - ./central-datacenter/grafana/provisioning:/etc/grafana/provisioning:Z
+      - ./central-datacenter/grafana/dashboards:/var/lib/grafana/dashboards:Z
+      - grafana-data:/var/lib/grafana:Z
+    networks:
+      - fledgepower-net
+    environment:
+      - GF_SECURITY_ADMIN_USER=admin
+      - GF_SECURITY_ADMIN_PASSWORD=admin
+      - GF_INSTALL_PLUGINS=
+    user: "472:472"
+
+networks:
+  fledgepower-net:
+    driver: bridge
+
+volumes:
+  fledge-data:
+  mosquitto-data:
+  influxdb-data:
+  grafana-data:

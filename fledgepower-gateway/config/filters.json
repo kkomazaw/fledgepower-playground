@@ -1,0 +1,48 @@
+{
+  "filters": [
+    {
+      "name": "data_validation",
+      "plugin": "expression",
+      "enabled": true,
+      "description": "Validate data quality and range",
+      "config": {
+        "enable": {
+          "value": "true"
+          },
+        "name": {
+          "value": "data_validation"
+        },
+        "expression": {
+          "value": "quality == 'GOOD'",
+          "description": "Filter expression to validate data quality"
+        }
+      }
+    },
+    {
+      "name": "statistics",
+      "plugin": "statistics",
+      "enabled": true,
+      "description": "Calculate statistics (min, max, average)",
+      "config": {
+        "enable": {
+          "value": "true"
+        },
+        "name": {
+          "value": "statistics"
+        },
+        "average": {
+          "value": "true",
+          "description": "Calculate average values"
+        },
+        "minimum": {
+          "value": "true",
+          "description": "Calculate minimum values"
+        },
+        "maximum": {
+          "value": "true",
+          "description": "Calculate maximum values"
+        }
+      }
+    }
+  ]
+}

@@ -1,0 +1,143 @@
+<div class="container is-fluid">
+  <div class="card">
+    <header class="card-header is-flex is-justify-content-space-between is-align-items-center">
+      <div id="south-service" class="card-header-title">
+        South Services
+        <button *ngIf="!isAlive" (click)="getSouthboundServices(true)" title="Reload" class="button is-small"
+          id="refresh-check">
+          <i class="bi bi-md bi-arrow-repeat" aria-hidden="true"></i>
+        </button>
+      </div>
+      <a *ngIf="rolesService?.hasEditPermissions()" id="add_south_service" class="button is-small is-light mr-2"
+        (click)="addSouthService()">
+        <p *ngIf="viewPort !== 'mobile'" class="add-btn">Add &nbsp;</p>
+        <i class="fa fa-xs fa-plus" aria-hidden="true"></i>
+      </a>
+    </header>
+    <div class="card-content">
+      <div class="content">
+        <div *ngIf="showSpinner" class="app-loading">
+          &nbsp;
+          <svg class="spinner" viewBox="0 0 100 100">
+            <circle class="path" cx="50%" cy="50%" r="10" fill="none" stroke-width="2" stroke-miterlimit="10" />
+          </svg>
+        </div>
+        <ng-container *ngIf="!showSpinner">
+          <div class="has-text-centered" *ngIf="southboundServices != undefined && southboundServices.length === 0">
+            <small class="no-rec">No Record</small>
+          </div>
+          <ng-container *ngIf="southboundServices!= undefined && southboundServices.length > 0">
+            <table id="south-service-list" class="table is-fullwidth scroll is-responsive is-hoverable" cellpadding="0"
+              cellspacing="0">
+              <thead>
+                <tr>
+                  <th class="align-th" *ngIf="southboundServices | hasAttachedDebugger"></th>
+                  <th class="align-th">Name</th>
+                  <th class="align-th">Status</th>
+                  <th class="align-th">Plugin</th>
+                  <th class="align-th">Version</th>
+                  <th class="align-th" *ngIf="southboundServices | hasAttachedDebugger"></th>
+                  <th class="align-th">Assets</th>
+                  <th class="align-th readings-count">Readings</th>
+                  <th class="align-th"></th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr *ngFor="let svc of southboundServices" [ngClass]="{'fade': (svc.schedule_enabled === false)}"
+                  class="parent">
+                  <td class="is-vcentered pr-0" *ngIf="southboundServices | hasAttachedDebugger">
+                    <div class="is-flex is-align-items-center py-0">
+                      <span *ngIf="svc?.debug?.debugger === 'Attached'" class="icon is-small">
+                        <i class="bi bi-bug bi-sm debug"></i>
+                      </span>
+                    </div>
+                  </td>
+                  <td class="align-content">
+                    <div class="is-flex is-align-items-center">
+                      <a class="button is-ghost px-0" (click)="openSouthServiceModal(svc)">{{svc.name}}</a>
+                    </div>
+                  </td>
+                  <td class="align-content content-pad">
+                    <div class="tags has-addons">
+                      <ng-container *ngIf="!svc.schedule_enabled">
+                        <span class="tag">disabled</span> <!-- This also take care of shutdown status-->
+                      </ng-container>
+                      <ng-container *ngIf="svc.schedule_enabled">
+                        <span *ngIf="svc.status == 'running'" class="tag is-light is-success">enabled</span>
+                        <span *ngIf="svc.status == 'failed'" class="tag is-light is-danger">{{svc.status}}</span>
+                        <span *ngIf="svc.status == 'unresponsive'" class="tag is-light is-warning">{{svc.status}}</span>
+                      </ng-container>
+                      <span *ngIf="svc?.debug?.ingress === 'Suspended'"
+                        class="tag px-1 tooltip has-tooltip-right has-tooltip-arrow"
+                        [attr.data-tooltip]="'This will pause ingesting at South.'">
+                        <i class="bi bi-ban overlay-icon"></i>
+                      </span>
+                    </div>
+                  </td>
+                  <td class="align-content content-pad">
+                    <small>{{svc?.plugin?.name}}</small>
+                  </td>
+                  <td class="align-content content-pad">
+                    <small>{{svc?.plugin?.version}}</small>
+                  </td>
+                  <td class="align-content content-pad" *ngIf="southboundServices | hasAttachedDebugger">
+                    <span *ngIf="svc.debug.egress == 'Isolated'"
+                      class="icon is-small tooltip has-tooltip-right has-tooltip-arrow"
+                      [attr.data-tooltip]="'This will stop writing readings to Storage.'">
+                      <i class="bi bi-database-slash"></i>
+                    </span>
+                  </td>
+                  <td class="align-content pt-3">
+                    <div *ngFor='let data of svc.assets; let i = index'
+                      [ngClass]="{' fade': (svc.schedule_enabled===false)}"
+                      [style.display]="i === 0 || svc.expanded ? 'block' : 'none'">
+                      <a *ngIf="developerFeaturesService.getDeveloperFeatureControl() && rolesService.hasEditPermissions()"
+                        id="deprecate_event_div"
+                        (click)="selectAsset(svc.name, data?.asset);openModal('asset-tracking-dialog')">
+                        <span class="icon is-small tooltip has-tooltip-right has-tooltip-arrow"
+                          data-tooltip="Deprecate asset">
+                          <i class="bi bi-sm bi-eraser" aria-hidden="true"></i>
+                        </span>
+                      </a>
+                      <small>{{data.asset}}</small>
+                    </div>
+                  </td>
+                  <td class="align-content pt-2 readings-count">
+                    <div *ngFor='let data of svc.assets; let i = index'
+                      [ngClass]="{' fade': (svc.schedule_enabled===false)}"
+                      [style.display]="i === 0 || svc.expanded ? 'block' : 'none'">
+                      <small>{{data.count | number}}</small>
+                    </div>
+                  </td>
+                  <td class="pt-2">
+                    <span *ngIf="svc?.assets?.length > 1" (click)="showHideAsset(svc)"
+                      [ngClass]="{'open': svc.expanded}"
+                      class="icon is-small tooltip has-tooltip-right has-tooltip-arrow tooltip-help is-pulled-right is-hovered"
+                      [attr.data-tooltip]="svc.expanded ? 'Hide other assets' : 'Show all assets'">
+                      <i *ngIf="svc.expanded" class="bi bi-xs bi-chevron-down"></i>
+                      <i *ngIf="!svc.expanded" class="bi bi-xs bi-chevron-right"></i>
+                    </span>
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+          </ng-container>
+        </ng-container>
+      </div>
+    </div>
+  </div>
+</div>
+<app-view-logs></app-view-logs>
+<app-confirmation-dialog id="asset-tracking-dialog">
+  <header class="modal-card-head">
+    <span class="modal-card-title is-size-6">Deprecate</span>
+    <button class="delete" aria-label="close" (click)="closeModal('asset-tracking-dialog')"></button>
+  </header>
+  <section class="modal-card-body">
+    Are you sure, <b>{{selectedAsset}}</b> will be deprecated if this action is continued?
+  </section>
+  <footer class="modal-card-foot buttons">
+    <button class="button is-small" (click)="closeModal('asset-tracking-dialog')">Cancel</button>
+    <button class="button is-small is-danger" (click)="deprecateAsset(selectedAsset)">Yes</button>
+  </footer>
+</app-confirmation-dialog>

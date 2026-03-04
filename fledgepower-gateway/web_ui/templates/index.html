@@ -1,0 +1,368 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>FledgePOWER Gateway - Management Console</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: #333;
+            padding: 20px;
+            min-height: 100vh;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+
+        header {
+            background: white;
+            padding: 20px;
+            border-radius: 10px;
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+            margin-bottom: 20px;
+        }
+
+        h1 {
+            color: #667eea;
+            font-size: 28px;
+            margin-bottom: 5px;
+        }
+
+        .subtitle {
+            color: #666;
+            font-size: 14px;
+        }
+
+        .dashboard {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+            gap: 20px;
+            margin-bottom: 20px;
+        }
+
+        .card {
+            background: white;
+            padding: 20px;
+            border-radius: 10px;
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+        }
+
+        .card h2 {
+            font-size: 18px;
+            color: #667eea;
+            margin-bottom: 15px;
+            border-bottom: 2px solid #f0f0f0;
+            padding-bottom: 10px;
+        }
+
+        .status-indicator {
+            display: inline-block;
+            width: 12px;
+            height: 12px;
+            border-radius: 50%;
+            margin-right: 8px;
+        }
+
+        .status-indicator.connected {
+            background: #10b981;
+            box-shadow: 0 0 8px rgba(16, 185, 129, 0.5);
+        }
+
+        .status-indicator.disconnected {
+            background: #ef4444;
+        }
+
+        .status-indicator.starting {
+            background: #f59e0b;
+        }
+
+        .info-row {
+            display: flex;
+            justify-content: space-between;
+            padding: 8px 0;
+            border-bottom: 1px solid #f0f0f0;
+        }
+
+        .info-row:last-child {
+            border-bottom: none;
+        }
+
+        .info-label {
+            font-weight: 600;
+            color: #555;
+        }
+
+        .info-value {
+            color: #333;
+        }
+
+        .data-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 15px;
+            margin-top: 15px;
+        }
+
+        .data-item {
+            background: #f9fafb;
+            padding: 15px;
+            border-radius: 8px;
+            text-align: center;
+        }
+
+        .data-label {
+            font-size: 12px;
+            color: #666;
+            text-transform: uppercase;
+            margin-bottom: 5px;
+        }
+
+        .data-value {
+            font-size: 24px;
+            font-weight: bold;
+            color: #667eea;
+        }
+
+        .data-unit {
+            font-size: 14px;
+            color: #888;
+            margin-left: 5px;
+        }
+
+        #last-update {
+            text-align: center;
+            color: #888;
+            font-size: 14px;
+            margin-top: 20px;
+        }
+
+        .loading {
+            text-align: center;
+            padding: 40px;
+            color: #666;
+        }
+
+        @keyframes pulse {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.5; }
+        }
+
+        .pulse {
+            animation: pulse 2s ease-in-out infinite;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>FledgePOWER Gateway</h1>
+            <p class="subtitle">IEC 61850 to MQTT Bridge - Management Console</p>
+        </header>
+
+        <div class="dashboard">
+            <!-- Gateway Status Card -->
+            <div class="card">
+                <h2>Gateway Status</h2>
+                <div class="info-row">
+                    <span class="info-label">Status</span>
+                    <span class="info-value">
+                        <span id="gateway-status-indicator" class="status-indicator starting"></span>
+                        <span id="gateway-status">Starting...</span>
+                    </span>
+                </div>
+                <div class="info-row">
+                    <span class="info-label">Uptime</span>
+                    <span class="info-value" id="uptime">--:--:--</span>
+                </div>
+                <div class="info-row">
+                    <span class="info-label">Messages Sent</span>
+                    <span class="info-value" id="messages-sent">0</span>
+                </div>
+            </div>
+
+            <!-- IED Connection Card -->
+            <div class="card">
+                <h2>IED Connection</h2>
+                <div class="info-row">
+                    <span class="info-label">Status</span>
+                    <span class="info-value">
+                        <span id="ied-status-indicator" class="status-indicator disconnected"></span>
+                        <span id="ied-status">Disconnected</span>
+                    </span>
+                </div>
+                <div class="info-row">
+                    <span class="info-label">Host</span>
+                    <span class="info-value" id="ied-host">--</span>
+                </div>
+                <div class="info-row">
+                    <span class="info-label">Port</span>
+                    <span class="info-value" id="ied-port">--</span>
+                </div>
+            </div>
+
+            <!-- MQTT Connection Card -->
+            <div class="card">
+                <h2>MQTT Broker</h2>
+                <div class="info-row">
+                    <span class="info-label">Status</span>
+                    <span class="info-value">
+                        <span id="mqtt-status-indicator" class="status-indicator disconnected"></span>
+                        <span id="mqtt-status">Disconnected</span>
+                    </span>
+                </div>
+                <div class="info-row">
+                    <span class="info-label">Broker</span>
+                    <span class="info-value" id="mqtt-broker">--</span>
+                </div>
+                <div class="info-row">
+                    <span class="info-label">Port</span>
+                    <span class="info-value" id="mqtt-port">--</span>
+                </div>
+            </div>
+        </div>
+
+        <!-- Real-time Data Card -->
+        <div class="card">
+            <h2>Latest Measurements</h2>
+            <div id="data-container">
+                <div class="loading pulse">Waiting for data...</div>
+            </div>
+        </div>
+
+        <div id="last-update">Last updated: Never</div>
+    </div>
+
+    <script>
+        function updateStatus() {
+            fetch('/api/status')
+                .then(response => response.json())
+                .then(data => {
+                    // Gateway status
+                    document.getElementById('gateway-status').textContent =
+                        data.status.charAt(0).toUpperCase() + data.status.slice(1);
+                    const gatewayIndicator = document.getElementById('gateway-status-indicator');
+                    gatewayIndicator.className = 'status-indicator ' + data.status;
+
+                    // IED status
+                    document.getElementById('ied-status').textContent =
+                        data.ied.connected ? 'Connected' : 'Disconnected';
+                    const iedIndicator = document.getElementById('ied-status-indicator');
+                    iedIndicator.className = 'status-indicator ' +
+                        (data.ied.connected ? 'connected' : 'disconnected');
+                    document.getElementById('ied-host').textContent = data.ied.host;
+                    document.getElementById('ied-port').textContent = data.ied.port;
+
+                    // MQTT status
+                    document.getElementById('mqtt-status').textContent =
+                        data.mqtt.connected ? 'Connected' : 'Disconnected';
+                    const mqttIndicator = document.getElementById('mqtt-status-indicator');
+                    mqttIndicator.className = 'status-indicator ' +
+                        (data.mqtt.connected ? 'connected' : 'disconnected');
+                    document.getElementById('mqtt-broker').textContent = data.mqtt.broker;
+                    document.getElementById('mqtt-port').textContent = data.mqtt.port;
+
+                    // Statistics
+                    document.getElementById('uptime').textContent = data.statistics.uptime;
+                    document.getElementById('messages-sent').textContent = data.statistics.messages_sent;
+
+                    // Latest data
+                    if (data.last_data) {
+                        displayData(data.last_data);
+                    }
+
+                    // Last update time
+                    const now = new Date();
+                    document.getElementById('last-update').textContent =
+                        'Last updated: ' + now.toLocaleTimeString();
+                })
+                .catch(error => {
+                    console.error('Error fetching status:', error);
+                });
+        }
+
+        function displayData(data) {
+            const container = document.getElementById('data-container');
+
+            // Extract key measurements
+            const ld = data.logical_devices && data.logical_devices[0];
+            if (!ld) {
+                container.innerHTML = '<div class="loading">No data available</div>';
+                return;
+            }
+
+            const mmxu = ld.logical_nodes.find(ln => ln.name === 'MMXU1');
+            if (!mmxu) {
+                container.innerHTML = '<div class="loading">No measurement data</div>';
+                return;
+            }
+
+            // Get voltage and current
+            const voltage = mmxu.data_objects.find(obj => obj.name === 'PhV');
+            const current = mmxu.data_objects.find(obj => obj.name === 'A');
+            const power = mmxu.data_objects.find(obj => obj.name === 'TotW');
+
+            let html = '<div class="data-grid">';
+
+            if (voltage && voltage.values) {
+                html += `
+                    <div class="data-item">
+                        <div class="data-label">Voltage Phase A</div>
+                        <div class="data-value">${voltage.values.phsA.toFixed(1)}<span class="data-unit">V</span></div>
+                    </div>
+                    <div class="data-item">
+                        <div class="data-label">Voltage Phase B</div>
+                        <div class="data-value">${voltage.values.phsB.toFixed(1)}<span class="data-unit">V</span></div>
+                    </div>
+                    <div class="data-item">
+                        <div class="data-label">Voltage Phase C</div>
+                        <div class="data-value">${voltage.values.phsC.toFixed(1)}<span class="data-unit">V</span></div>
+                    </div>
+                `;
+            }
+
+            if (current && current.values) {
+                html += `
+                    <div class="data-item">
+                        <div class="data-label">Current Phase A</div>
+                        <div class="data-value">${current.values.phsA.toFixed(1)}<span class="data-unit">A</span></div>
+                    </div>
+                    <div class="data-item">
+                        <div class="data-label">Current Phase B</div>
+                        <div class="data-value">${current.values.phsB.toFixed(1)}<span class="data-unit">A</span></div>
+                    </div>
+                    <div class="data-item">
+                        <div class="data-label">Current Phase C</div>
+                        <div class="data-value">${current.values.phsC.toFixed(1)}<span class="data-unit">A</span></div>
+                    </div>
+                `;
+            }
+
+            if (power) {
+                html += `
+                    <div class="data-item">
+                        <div class="data-label">Total Power</div>
+                        <div class="data-value">${(power.value / 1000).toFixed(1)}<span class="data-unit">kW</span></div>
+                    </div>
+                `;
+            }
+
+            html += '</div>';
+            container.innerHTML = html;
+        }
+
+        // Update every 2 seconds
+        updateStatus();
+        setInterval(updateStatus, 2000);
+    </script>
+</body>
+</html>
